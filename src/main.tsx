@@ -2,7 +2,7 @@ import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, CarFront, Check, C
 import { useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ActionButton } from './ActionButton';
-import { RoomGallery, type GalleryRoom } from './RoomGallery';
+import { RoomGallery, type GalleryCategory } from './RoomGallery';
 import './styles.css';
 
 const pages = [
@@ -11,57 +11,73 @@ const pages = [
   { href: '/contact', label: 'Contact' },
 ] as const;
 
-const spaces: GalleryRoom[] = [
+function propertyPhoto(file: string, alt: string) {
+  return { image: '/images/' + file, alt };
+}
+
+const featureSpaces: GalleryCategory[] = [
   {
-    id: 'living', title: 'Living room', image: '/images/living.jpg',
-    alt: 'Cognac leather seating and warm wood in an apartment living room',
+    id: 'living', title: 'Living room',
     description: 'A place to settle in after a day out.',
-    gallery: [
-      { image: '/images/living-view-1.jpg', alt: 'Wide view of the leather sofa and oak coffee table' },
-      { image: '/images/living-view-2.jpg', alt: 'Living room from the opposite side of the sofa' },
+    photos: [
+      propertyPhoto('sittingroom8.webp', 'Living room with red and beige seating and a glass coffee table'),
+      propertyPhoto('sittingroom6.webp', 'Wide view of the living room under blue and yellow ceiling lights'),
+      propertyPhoto('sittingroom5.webp', 'Living room seating and coffee table under pink lighting'),
+      propertyPhoto('sittingroom4.webp', 'Living room media wall and coffee table under pink lighting'),
+      propertyPhoto('sittingroom3.webp', 'Wall-mounted TV above a white media console'),
     ],
   },
   {
-    id: 'bedroom', title: 'Bedroom', image: '/images/bedroom.jpg',
-    alt: 'A neatly made bed with soft linens and warm bedside lighting',
-    description: 'Soft linens and warm light for a slower morning.',
-    gallery: [
-      { image: '/images/bedroom-view-1.jpg', alt: 'Bedroom with a walnut headboard and rust-colored throw' },
-      { image: '/images/bedroom-view-2.jpg', alt: 'Bedroom view from the foot of the bed' },
+    id: 'bedroom', title: 'Bedroom',
+    description: 'A furnished bedroom with a wardrobe and air conditioning.',
+    photos: [
+      propertyPhoto('bedroom4.webp', 'Bed with patterned bedding, red curtains, and air conditioning'),
+      propertyPhoto('bedroom1.webp', 'View of the bed from beside the wardrobe'),
+      propertyPhoto('bedroom11.webp', 'Bed and bedside table viewed from the foot of the bed'),
+      propertyPhoto('bedroom12.webp', 'Bedroom headboard beneath a blue ceiling light'),
+      propertyPhoto('bedroom8.webp', 'Bedroom wardrobe, red curtains, and air conditioning'),
+      propertyPhoto('bedroom6.webp', 'Bedroom wardrobe and door viewed across the bed'),
     ],
   },
   {
-    id: 'kitchen', title: 'Kitchen', image: '/images/kitchen.jpg',
-    alt: 'A slate-toned kitchen with timber details and pendant lighting',
+    id: 'kitchen', title: 'Kitchen',
     description: 'Space to make coffee, cook, and eat at your own pace.',
-    gallery: [
-      { image: '/images/kitchen-view-1.jpg', alt: 'Kitchen island beneath brass pendant lights' },
-      { image: '/images/kitchen-view-2.jpg', alt: 'Kitchen view along the worktop and windows' },
+    photos: [
+      propertyPhoto('kitchen2.webp', 'Kitchen worktop, cookware rack, cooktop, and extractor hood'),
+      propertyPhoto('kitchen1.webp', 'Kitchen sink and worktop below wood-grain cabinets'),
+    ],
+  },
+  {
+    id: 'bathroom', title: 'Bathroom',
+    description: 'A tiled bathroom with a rainfall shower.',
+    photos: [
+      propertyPhoto('bathroom2.webp', 'Rainfall shower and handheld showerhead against veined tiles'),
+      propertyPhoto('bathroom4.webp', 'Showerhead beside the bathroom window'),
+      propertyPhoto('bathroom3.webp', 'White pedestal sink in the bathroom'),
+      propertyPhoto('bathroom1.webp', 'Toilet below the bathroom window'),
+    ],
+  },
+  {
+    id: 'compound', title: 'Compound',
+    description: 'A look at the apartment entrance and paved courtyard.',
+    photos: [
+      propertyPhoto('compound3.webp', 'Paved courtyard and steps leading to the apartment entrances'),
+      propertyPhoto('compound1.webp', 'Apartment entrance and side walkway'),
+      propertyPhoto('compound2.webp', 'Apartment exterior across the paved courtyard'),
+    ],
+  },
+  {
+    id: 'power', title: 'Power setup',
+    description: 'A look at the power equipment inside the property.',
+    photos: [
+      propertyPhoto('power2.webp', 'Wall-mounted power equipment near the entry door'),
+      propertyPhoto('power1.webp', 'Power equipment seen from farther down the hallway'),
     ],
   },
 ];
 
-const featureSpaces: GalleryRoom[] = [
-  ...spaces,
-  {
-    id: 'dining', title: 'Dining room', image: '/images/dining-view-2.jpg',
-    alt: 'Dining table and cognac chairs seen from the window side',
-    description: 'A table for breakfast, dinner, or a quiet coffee.',
-    gallery: [{ image: '/images/dining-view-1.jpg', alt: 'Oak dining table beneath a linen pendant' }],
-  },
-  {
-    id: 'bathroom', title: 'Bathroom', image: '/images/bathroom-view-2.jpg',
-    alt: 'Warm limestone bathroom with a walnut vanity',
-    description: 'Warm stone, soft lighting, and a walk-in shower.',
-    gallery: [{ image: '/images/bathroom-view-1.jpg', alt: 'Glass shower and brushed brass fixtures' }],
-  },
-  {
-    id: 'balcony', title: 'Balcony', image: '/images/balcony-view-2.jpg',
-    alt: 'Iron balcony railing overlooking leafy streets',
-    description: 'A spot for fresh air and a view over the treetops.',
-    gallery: [{ image: '/images/balcony-view-1.jpg', alt: 'Cane chairs and planters on a city balcony' }],
-  },
-];
+const spaces = featureSpaces.slice(0, 3);
+const contactPhoto = featureSpaces[0].photos[0];
 
 const services = [
   { label: 'Wi-Fi', icon: Wifi },
@@ -73,9 +89,14 @@ const services = [
 ];
 
 const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+const brandName = 'BGC Signature';
 
 function Wordmark() {
-  return <a className="wordmark" href="/" aria-label="Bash Homes home">bash<span>.</span><small>HOMES</small></a>;
+  return (
+    <a className="wordmark" href="/">
+      <img src="/navbar-logo.webp" alt={brandName} width={512} height={512} />
+    </a>
+  );
 }
 
 function Header() {
@@ -129,7 +150,7 @@ function Home() {
           <a className="scroll-link" href="#services" aria-label="Explore services and amenities"><ArrowDown size={17} aria-hidden="true" /></a>
         </div>
         <div className="hero-gallery">
-          {spaces.map(({ id, title, image, alt }, index) => (
+          {spaces.map(({ id, title, photos: [{ image, alt }] }, index) => (
             <a className="hero-panel" key={id} href={'/features#' + id}>
               <img src={image} alt={alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
               <span className="panel-label">{title}<ArrowUpRight size={16} aria-hidden="true" /></span>
@@ -145,7 +166,7 @@ function Home() {
 function Features() {
   return (
     <>
-      <RoomGallery rooms={featureSpaces} header={<Header />} />
+      <RoomGallery categories={featureSpaces} header={<Header />} />
       <section className="stay-details" aria-labelledby="stay-details-title">
         <h2 id="stay-details-title">Before your stay</h2>
         <dl className="stay-details-list">
@@ -212,11 +233,11 @@ function Contact() {
   return (
     <section className="contact-page" aria-labelledby="contact-title">
       <div className="contact-image">
-        <img src="/images/living.jpg" alt="A warmly furnished short-stay apartment living room" />
+        <img src={contactPhoto.image} alt={contactPhoto.alt} />
       </div>
       <div className="contact-content">
         <h1 id="contact-title">Plan your stay</h1>
-        <p>Send us your dates or ask a question about Bash Homes.</p>
+        <p>Send us your dates or ask a question about {brandName}.</p>
         <div className="contact-direct" aria-label="Phone and social media">
           <div className="contact-phone"><Phone size={18} aria-hidden="true" /><span>+234 XXX XXX XXXX<small>Phone number coming soon</small></span></div>
           <div className="contact-socials" role="group" aria-label="Social profiles coming soon">
@@ -249,7 +270,7 @@ function Contact() {
 function Footer() {
   return (
     <footer className="site-footer">
-      <span>© {new Date().getFullYear()} Bash Homes</span>
+      <span>© {new Date().getFullYear()} {brandName}</span>
       <nav aria-label="Footer navigation">
         {pages.map(({ href, label }) => <a key={href} href={href} aria-current={currentPath === href ? 'page' : undefined}>{label}</a>)}
       </nav>
@@ -258,7 +279,7 @@ function Footer() {
 }
 
 const page = pages.find(({ href }) => href === currentPath);
-if (page && page.href !== '/') document.title = page.label + ' | Bash Homes';
+if (page?.href !== '/') document.title = `${page?.label ?? 'Page not found'} | ${brandName}`;
 
 createRoot(document.getElementById('root')!).render(
   <>

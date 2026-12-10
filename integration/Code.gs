@@ -34,8 +34,45 @@ function doPost(event) {
       text(inquiry.arrival), text(inquiry.departure), text(inquiry.message),
     ]);
     SpreadsheetApp.flush();
-    return respond(true);
   } finally {
     lock.releaseLock();
+  }
+
+  try {
+    notifyOwnerOnWhatsApp_(properties, inquiry.id);
+  } catch {
+    console.error(`WhatsApp notification request failed for inquiry ${inquiry.id}.`);
+  }
+  return respond(true);
+}
+
+function notifyOwnerOnWhatsApp_(properties, inquiryId) {
+  const accountSid = properties.getProperty('TWILIO_ACCOUNT_SID');
+  const apiKey = properties.getProperty('TWILIO_API_KEY');
+  const apiSecret = properties.getProperty('TWILIO_API_SECRET');
+  const from = properties.getProperty('TWILIO_WHATSAPP_FROM');
+  const to = properties.getProperty('OWNER_WHATSAPP_NUMBER');
+  const contentSid = properties.getProperty('TWILIO_WHATSAPP_CONTENT_SID');
+  const settings = [accountSid, apiKey, apiSecret, from, to, contentSid];
+
+  if (!settings.some(Boolean)) return;
+  if (!settings.every(Boolean)) {
+    console.error('WhatsApp notification settings are incomplete.');
+    return;
+  }
+
+  const response = UrlFetchApp.fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`,
+    {
+      method: 'post',
+      headers: { Authorization: `Basic ${Utilities.base64Encode(`${apiKey}:${apiSecret}`)}` },
+      payload: { From: `whatsapp:${from}`, To: `whatsapp:${to}`, ContentSid: contentSid },
+      muteHttpExceptions: true,
+      followRedirects: false,
+    },
+  );
+  const status = response.getResponseCode();
+  if (status !== 201) {
+    console.error(`WhatsApp notification request for inquiry ${inquiryId} returned HTTP ${status}.`);
   }
 }

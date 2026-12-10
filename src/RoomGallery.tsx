@@ -1,45 +1,47 @@
-import { ArrowLeft, ArrowRight, Expand, Pause, Play, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Expand, Images, Pause, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 type Photo = { image: string; alt: string };
 
-export type GalleryRoom = {
+export type GalleryCategory = {
   id: string;
   title: string;
-  image: string;
-  alt: string;
   description: string;
-  gallery: readonly Photo[];
+  photos: readonly [Photo, ...Photo[]];
 };
 
 const PHOTO_DURATION_MS = 5000;
+const THUMBNAIL_COUNT = 3;
 
-function roomIndexFromHash(rooms: readonly GalleryRoom[]) {
-  const id = window.location.hash.slice(1);
-  return rooms.findIndex((room) => room.id === id);
+function categoryFromHash(categories: readonly GalleryCategory[]) {
+  const id = window.location.hash.slice(1) || 'all';
+  if (id === 'all' || categories.some((category) => category.id === id)) return id;
 }
 
-export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; header: ReactNode }) {
-  const [selection, setSelection] = useState(() => ({ roomIndex: Math.max(0, roomIndexFromHash(rooms)), photoIndex: 0 }));
+export function RoomGallery({ categories, header }: { categories: readonly GalleryCategory[]; header: ReactNode }) {
+  const [selection, setSelection] = useState(() => ({ categoryId: categoryFromHash(categories) ?? 'all', photoIndex: 0 }));
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [tabVisible, setTabVisible] = useState(() => !document.hidden);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const rail = useRef<HTMLDivElement>(null);
-  const { roomIndex, photoIndex } = selection;
-  const room = rooms[roomIndex];
-  const photos = [...room.gallery, { image: room.image, alt: room.alt }];
+  const { categoryId, photoIndex } = selection;
+  const visibleCategories = categoryId === 'all' ? categories : categories.filter((category) => category.id === categoryId);
+  const photos = visibleCategories.flatMap((category) => category.photos.map((photo) => ({ ...photo, category })));
   const photo = photos[photoIndex];
+  const { category } = photo;
+  const thumbnailStart = Math.max(0, Math.min(photoIndex - 1, photos.length - THUMBNAIL_COUNT));
+  const thumbnails = photos.slice(thumbnailStart, thumbnailStart + THUMBNAIL_COUNT);
 
   useEffect(() => {
-    function syncRoom() {
-      const index = roomIndexFromHash(rooms);
-      if (index !== -1) setSelection({ roomIndex: index, photoIndex: 0 });
+    function syncCategory() {
+      const id = categoryFromHash(categories);
+      if (id !== undefined) setSelection({ categoryId: id, photoIndex: 0 });
     }
 
-    window.addEventListener('hashchange', syncRoom);
-    return () => window.removeEventListener('hashchange', syncRoom);
-  }, [rooms]);
+    window.addEventListener('hashchange', syncCategory);
+    return () => window.removeEventListener('hashchange', syncCategory);
+  }, [categories]);
 
   useEffect(() => {
     const syncVisibility = () => setTabVisible(!document.hidden);
@@ -51,14 +53,12 @@ export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; 
     if (!playing || !tabVisible || lightboxOpen) return;
     const timer = window.setTimeout(() => {
       setSelection((current) => {
-        const nextPhoto = current.photoIndex + 1;
-        return nextPhoto <= rooms[current.roomIndex].gallery.length
-          ? { ...current, photoIndex: nextPhoto }
-          : { roomIndex: (current.roomIndex + 1) % rooms.length, photoIndex: 0 };
+        if (current !== selection) return current;
+        return { ...current, photoIndex: (current.photoIndex + 1) % photos.length };
       });
     }, PHOTO_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [playing, tabVisible, lightboxOpen, selection, rooms]);
+  }, [playing, tabVisible, lightboxOpen, selection, photos.length]);
 
   useEffect(() => {
     const scroller = rail.current;
@@ -68,11 +68,11 @@ export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; 
     const item = active.getBoundingClientRect();
     if (item.left < bounds.left) scroller.scrollLeft += item.left - bounds.left;
     if (item.right > bounds.right) scroller.scrollLeft += item.right - bounds.right;
-  }, [roomIndex]);
+  }, [categoryId]);
 
-  function chooseRoom(index: number) {
-    history.replaceState(history.state, '', '#' + rooms[index].id);
-    setSelection({ roomIndex: index, photoIndex: 0 });
+  function chooseCategory(id: string) {
+    history.replaceState(history.state, '', '#' + id);
+    setSelection({ categoryId: id, photoIndex: 0 });
   }
 
   function stepPhoto(direction: number) {
@@ -102,10 +102,14 @@ export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; 
       </button>
 
       <div className="room-rail-wrap" ref={rail}>
-        <div className="room-rail" role="group" aria-label="Choose a room">
-          {rooms.map((item, index) => (
-            <button className="room-picker" type="button" key={item.id} aria-pressed={index === roomIndex} onClick={() => chooseRoom(index)}>
-              <span className="room-picker-image"><img src={item.image} alt="" /></span>
+        <div className="room-rail" role="group" aria-label="Filter property photos">
+          <button className="room-picker" type="button" aria-pressed={categoryId === 'all'} onClick={() => chooseCategory('all')}>
+            <span className="room-picker-image room-picker-icon"><Images size={19} aria-hidden="true" /></span>
+            <span className="room-picker-label">All</span>
+          </button>
+          {categories.map((item) => (
+            <button className="room-picker" type="button" key={item.id} aria-pressed={item.id === categoryId} onClick={() => chooseCategory(item.id)}>
+              <span className="room-picker-image"><img src={item.photos[0].image} alt="" /></span>
               <span className="room-picker-label">{item.title}</span>
             </button>
           ))}
@@ -114,29 +118,34 @@ export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; 
 
       <div className="room-details">
         <h1 id="features-title" tabIndex={-1}>Explore the spaces</h1>
-        <h2>{room.title}</h2>
-        <p>{room.description}</p>
+        <h2>{category.title}</h2>
+        <p>{category.description}</p>
+        <p className="room-photo-count" role="status" aria-live={playing ? 'off' : 'polite'}>
+          <span className="sr-only">{category.title}, </span>Photo {photoIndex + 1} of {photos.length}
+        </p>
       </div>
 
       <div className="room-photo-bar">
-        <div className="room-photo-controls" role="group" aria-label={room.title + ' photos'} onKeyDown={onPhotoKey}>
+        <div className="room-photo-controls" role="group" aria-label="Photo controls" onKeyDown={onPhotoKey}>
           <button className="room-step" type="button" onClick={() => setPlaying((active) => !active)} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}>
             {playing ? <Pause size={16} /> : <Play size={16} />}
           </button>
           <button className="room-step" type="button" onClick={() => stepPhoto(-1)} aria-label="Previous photo"><ArrowLeft size={17} /></button>
           <div className="room-thumbs">
-            {photos.map((item, index) => (
-              <button className="room-thumb" type="button" key={item.image} aria-pressed={index === photoIndex} aria-label={'Show photo ' + (index + 1) + ': ' + item.alt} onClick={() => setSelection({ roomIndex, photoIndex: index })}>
-                <img src={item.image} alt="" />
-              </button>
-            ))}
+            {thumbnails.map((item, index) => {
+              const number = thumbnailStart + index;
+              return (
+                <button className="room-thumb" type="button" key={item.image} aria-pressed={number === photoIndex} aria-label={'Show photo ' + (number + 1) + ': ' + item.alt} onClick={() => setSelection({ categoryId, photoIndex: number })}>
+                  <img src={item.image} alt="" />
+                </button>
+              );
+            })}
           </div>
           <button className="room-step" type="button" onClick={() => stepPhoto(1)} aria-label="Next photo"><ArrowRight size={17} /></button>
         </div>
-        <span className="sr-only" role="status" aria-live={playing ? 'off' : 'polite'}>{room.title}, photo {photoIndex + 1} of {photos.length}</span>
       </div>
 
-      <dialog className="room-lightbox" ref={dialog} aria-label={room.title + ' photo viewer'} onClose={() => setLightboxOpen(false)} onKeyDown={onPhotoKey} onClick={(event) => {
+      <dialog className="room-lightbox" ref={dialog} aria-label="Property photo viewer" onClose={() => setLightboxOpen(false)} onKeyDown={onPhotoKey} onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();
       }}>
         <div className="room-lightbox-content">
@@ -144,7 +153,7 @@ export function RoomGallery({ rooms, header }: { rooms: readonly GalleryRoom[]; 
           <img src={photo.image} alt={photo.alt} />
           <div className="room-lightbox-controls">
             <button className="room-step" type="button" onClick={() => stepPhoto(-1)} aria-label="Previous enlarged photo"><ArrowLeft size={19} /></button>
-            <span aria-live="polite">{room.title} · {photoIndex + 1} / {photos.length}</span>
+            <span aria-live="polite">{category.title} · {photoIndex + 1} / {photos.length}</span>
             <button className="room-step" type="button" onClick={() => stepPhoto(1)} aria-label="Next enlarged photo"><ArrowRight size={19} /></button>
           </div>
         </div>
