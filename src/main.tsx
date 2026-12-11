@@ -94,7 +94,7 @@ const brandName = 'BGC Signature';
 function Wordmark() {
   return (
     <a className="wordmark" href="/">
-      <img src="/navbar-logo.webp" alt={brandName} width={512} height={512} />
+      <img src="/navbar-logo-signature.webp" alt={brandName} width={720} height={157} />
     </a>
   );
 }

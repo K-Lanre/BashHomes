@@ -27,9 +27,8 @@
 .site-shell > main { @apply flex-1; }
 .skip-link { @apply fixed left-4 top-3 z-50 -translate-y-24 bg-linen px-4 py-2 focus:translate-y-0; }
 .site-header { @apply relative z-10 flex h-20 items-center justify-between bg-plum-deep px-[6vw] text-linen; border-bottom: 1px solid #f7eddd26; }
-.wordmark { @apply relative block w-[8.5rem] shrink-0 overflow-hidden sm:w-[9.75rem]; aspect-ratio: 21 / 8; }
-/* Frame the artwork inside the square source image's transparent margins. */
-.wordmark img { @apply absolute h-auto max-w-none; width: 122%; top: -105%; left: -13.1%; }
+.wordmark { @apply block w-48 shrink-0 sm:w-60; }
+.wordmark img { @apply block h-auto w-full; }
 .primary-nav { @apply flex items-center gap-9 text-sm; }
 .primary-nav > a:not(.header-cta) { @apply relative py-2; }
 .primary-nav > a[aria-current]::after { content: ""; @apply absolute -bottom-0.5 left-0 h-px w-full bg-gold; }
